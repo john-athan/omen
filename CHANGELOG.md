@@ -6,6 +6,11 @@ versioning while pre-1.0 (breaking changes may land in minor releases).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-12
+
+### Changed
+- Give levelup, wake and work results their own minimum gaps
+
 ## [0.1.1] - 2026-11-22
 
 ### Changed
