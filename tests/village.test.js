@@ -1,6 +1,7 @@
 // bun test: the village's per-type gaps, driven through message() with fake sockets.
 import { test, expect, afterEach } from "bun:test";
 import { Village } from "../src/village.js";
+import { MemoryStore } from "../src/society/store.js";
 
 const realNow = Date.now;
 let clock = realNow.call(Date), villages = [];
@@ -54,4 +55,23 @@ test("wake: the villager always wakes, the chronicle line is rationed", () => {
     expect(a.asleep).toBe(false);
   }
   expect(events("wake")).toBe(2);
+});
+
+test("a frame with unreadable fields is answered or dropped, never thrown", async () => {
+  const v = new Village({ store: new MemoryStore(), society: { openAt: 0 } });
+  const replies = [], errors = [], log = console.error;
+  console.error = (...a) => errors.push(a);
+  const c = v.open({ send: (s) => replies.push(JSON.parse(s)), close() {} });
+  try {
+    v.message(c, JSON.stringify({ t: "hello", role: "mortal", profile: {} }));
+    const bad = { toString: 1 };
+    v.message(c, JSON.stringify({ t: "levelup", level: bad }));
+    v.message(c, JSON.stringify({ t: "join", profile: { age: bad } }));
+    v.message(c, JSON.stringify({ t: "work.done", result: { piece: "search", taskId: "apfree-100", set: [1, 2, 4], code: bad } }));
+    v.message(c, JSON.stringify({ t: "propose", proposal: { kind: "search", title: "a long enough title", question: "a long enough question here", params: { family: "apfree", N: bad } } }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(replies.find((r) => r.t === "work.paid")).toMatchObject({ result: null });
+    expect(replies.find((r) => r.t === "proposed")).toMatchObject({ ok: false });
+    expect(errors.length).toBe(4);
+  } finally { console.error = log; v.close(c); }
 });

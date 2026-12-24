@@ -105,6 +105,11 @@ export class Village {
     let m;
     try { m = JSON.parse(String(raw)); } catch { return; }
     if (!m || typeof m !== "object") return;
+    // A frame's fields can be any JSON, and `String({ toString: 1 })` throws.
+    try { this.handle(c, m); } catch (e) { failed(m.t, e); }
+  }
+
+  handle(c, m) {
     if (m.t === "hello") {
       if (c.hello) return this.kick(c, 1008, "hello twice");
       c.hello = true;
@@ -116,7 +121,9 @@ export class Village {
     if (!a) return;
     if (m.t === "act") this.act(a, m);
     else if (m.t === "work.ask" && this.society) {
-      this.society.ask(this.worker(c), { trade: a.job, slot: a.id }).then((piece) => send(c, { t: "work", who: a.id, piece }));
+      this.society.ask(this.worker(c), { trade: a.job, slot: a.id })
+        .then((piece) => send(c, { t: "work", who: a.id, piece }))
+        .catch((e) => { failed(m.t, e); send(c, { t: "work", who: a.id, piece: null }); });
     }
     else if (m.t === "work.done" && this.society) {
       this.society.done(this.worker(c), m.result, a.id).then((r) => {
@@ -129,10 +136,12 @@ export class Village {
           this.emit({ kind: "work", who: a.id, name: a.name, text, hearers: this.near(a.x, a.y) });
         }
         this.boardChanged();
-      });
+      }).catch((e) => { failed(m.t, e); send(c, { t: "work.paid", who: a.id, result: null }); });
     }
     else if (m.t === "vote" && this.society) {
-      this.society.vote(this.worker(c), clean(m.id, 40)).then((r) => { send(c, { t: "voted", who: a.id, id: m.id, ...r }); if (r.ok) this.boardChanged(); });
+      this.society.vote(this.worker(c), clean(m.id, 40))
+        .then((r) => { send(c, { t: "voted", who: a.id, id: m.id, ...r }); if (r.ok) this.boardChanged(); })
+        .catch((e) => { failed(m.t, e); send(c, { t: "voted", who: a.id, id: m.id, ok: false, why: "the village could not record it" }); });
     }
     else if (m.t === "propose" && this.society) {
       // A player's own proposal: one per game day, through the same gate.
@@ -140,7 +149,9 @@ export class Village {
       if (this.proposedAt.get(this.worker(c)) === day) return send(c, { t: "proposed", ok: false, why: "one proposal per day" });
       if (!this.society.isOpen()) return send(c, { t: "proposed", ok: false, why: "proposals open when enough players are here" });
       this.proposedAt.set(this.worker(c), day);
-      this.society.propose(this.worker(c), m.proposal, { origin: "player" }).then((t) => { send(c, { t: "proposed", ok: t.status !== "rejected", id: t.id, status: t.status, why: t.decided }); this.boardChanged(); });
+      this.society.propose(this.worker(c), m.proposal, { origin: "player" })
+        .then((t) => { send(c, { t: "proposed", ok: t.status !== "rejected", id: t.id, status: t.status, why: t.decided }); this.boardChanged(); })
+        .catch((e) => { failed(m.t, e); send(c, { t: "proposed", ok: false, why: "the clerk could not read it" }); });
     }
     else if (m.t === "thinking") a.thinking = !!m.on;
     else if (m.t === "tend" && !a.asleep) {
@@ -380,6 +391,8 @@ function workLine(name, r) {
   if (r.created?.length) return `${name} nailed a new proposal to the board: ${r.created[0].title}`;
   return "";
 }
+
+function failed(type, e) { console.error(`omen: ${String(type).slice(0, 20)} failed:`, e); }
 
 function send(c, msg) { try { c.sock.send(JSON.stringify(msg)); } catch { /* closing */ } }
 
