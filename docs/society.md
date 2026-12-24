@@ -27,7 +27,7 @@ file is the plan and the definition of done for each part.
 | `search` | write a scoring program, run it in the sandbox, hand in a construction | server verifies the construction and scores it | largest 3-AP-free subset of 1..N |
 | `review` | judge a proposal: same as these registry entries? already solved in these sources? meets these criteria? | every claim cites evidence; 3 reviewers from different players | every proposal |
 | `propose` | turn an open problem from the knowledge base into a proposal of a fixed kind | automatic gate | seeds: Wikipedia unsolved-problem lists |
-| `refine` | sharpen a proposal or split it into 2 to 4 smaller ones | goes through review like any proposal | proposals and active tasks |
+| `refine` | sharpen a proposal or split it into 2 or 3 smaller ones | goes through review like any proposal | proposals and active tasks |
 
 Adapters a `tag` proposal may name: `oparl` (an OParl paper list URL),
 `openalex` (a works search). Families a `search` proposal may name: `apfree`
@@ -65,7 +65,7 @@ free slot once it has enough vote weight.
 2. **Search kind.** AP-free family, sandbox worker with its own CSP and no
    network, client runner, server verifier, records. Done when a real model
    produces a verified construction and a planted invalid one is refused.
-3. **Knowledge base.** Seeds, registry, BM25, decision log, `/kb.json`. Done
+3. **Knowledge base.** Seeds, registry, BM25, decision log. Done
    when a query for a known problem returns it first.
 4. **Propose, gate, review, refine.** Runners, gate per kind, review with
    evidence from the registry, Wikipedia and OpenAlex. Done when a duplicate
