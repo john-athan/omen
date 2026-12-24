@@ -6,6 +6,8 @@ versioning while pre-1.0 (breaking changes may land in minor releases).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-24
+
 ### Fixed
 - A malformed message from a client can no longer stop the local server: it is logged, and a request for work, a vote or a proposal is still answered
 
