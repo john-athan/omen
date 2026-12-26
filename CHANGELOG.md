@@ -6,6 +6,9 @@ versioning while pre-1.0 (breaking changes may land in minor releases).
 
 ## [Unreleased]
 
+### Changed
+- The author's own `bun run deploy` no longer uses wrangler; `wrangler.jsonc` and `npx wrangler deploy` work as before
+
 ## [0.1.3] - 2026-12-24
 
 ### Fixed
